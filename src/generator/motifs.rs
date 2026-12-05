@@ -1,4 +1,4 @@
-use super::primitives::{draw_heart, draw_heavy_o, draw_heavy_x, draw_thick_line};
+use super::primitives::{draw_heart, draw_heavy_o, draw_heavy_x, draw_sharp_line};
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
@@ -56,7 +56,7 @@ pub fn draw_motif(
             }
         }
         2 => {
-            // 3. Prawdziwy kod kreskowy (paski o różnej grubości i nierównych odstępach)
+            // 3. Kod kreskowy (paski o różnej grubości i nierównych odstępach)
             let margin = (22.0 * k).round() as i32;
             let bar_len = (100.0 * k).round().max(16.0) as u32;
             let mut cur_x = x0 + margin;
@@ -77,14 +77,14 @@ pub fn draw_motif(
         3 => {
             // 4. Potrójne szewrony kierunkowe ">>>" lub "<<<"
             let dir = if rng.gen_bool(0.5) { 1.0 } else { -1.0 };
-            let th = (7.0 * k).round().max(3.0) as i32;
+            let th = (7.0 * k).max(3.0);
             let arm = 22.0 * k;
             for i in -1..=1 {
                 let offset_x = cx + (i as f32) * 26.0 * k;
                 let tip_x = offset_x + dir * 12.0 * k;
                 let back_x = offset_x - dir * 12.0 * k;
-                draw_thick_line(img, back_x, cy - arm, tip_x, cy, th, fg_color);
-                draw_thick_line(img, tip_x, cy, back_x, cy + arm, th, fg_color);
+                draw_sharp_line(img, back_x, cy - arm, tip_x, cy, th, fg_color);
+                draw_sharp_line(img, tip_x, cy, back_x, cy + arm, th, fg_color);
             }
         }
         4 => {
@@ -102,32 +102,32 @@ pub fn draw_motif(
         5 => {
             // 6. Celownik techniczny "⊕" oraz nawiasy narożne "[ ]"
             let rad = (26.0 * k).round().max(8.0) as i32;
-            let th = (4.0 * k).round().max(2.0) as i32;
+            let th_i = (4.0 * k).round().max(2.0) as i32;
+            let th_f = th_i as f32;
             let cross = 36.0 * k;
-            draw_heavy_o(img, cx as i32, cy as i32, rad, th, fg_color);
-            draw_thick_line(img, cx - cross, cy, cx + cross, cy, th, fg_color);
-            draw_thick_line(img, cx, cy - cross, cx, cy + cross, th, fg_color);
+            draw_heavy_o(img, cx as i32, cy as i32, rad, th_i, fg_color);
+            draw_sharp_line(img, cx - cross, cy, cx + cross, cy, th_f, fg_color);
+            draw_sharp_line(img, cx, cy - cross, cx, cy + cross, th_f, fg_color);
 
-            // Nawiasy narożne [ ]
             let bx = 48.0 * k;
             let by = 44.0 * k;
             let tab = 12.0 * k;
-            draw_thick_line(img, cx - bx, cy - by, cx - bx + tab, cy - by, th, fg_color);
-            draw_thick_line(img, cx - bx, cy - by, cx - bx, cy + by, th, fg_color);
-            draw_thick_line(img, cx - bx, cy + by, cx - bx + tab, cy + by, th, fg_color);
+            draw_sharp_line(img, cx - bx, cy - by, cx - bx + tab, cy - by, th_f, fg_color);
+            draw_sharp_line(img, cx - bx, cy - by, cx - bx, cy + by, th_f, fg_color);
+            draw_sharp_line(img, cx - bx, cy + by, cx - bx + tab, cy + by, th_f, fg_color);
 
-            draw_thick_line(img, cx + bx, cy - by, cx + bx - tab, cy - by, th, fg_color);
-            draw_thick_line(img, cx + bx, cy - by, cx + bx, cy + by, th, fg_color);
-            draw_thick_line(img, cx + bx, cy + by, cx + bx - tab, cy + by, th, fg_color);
+            draw_sharp_line(img, cx + bx, cy - by, cx + bx - tab, cy - by, th_f, fg_color);
+            draw_sharp_line(img, cx + bx, cy - by, cx + bx, cy + by, th_f, fg_color);
+            draw_sharp_line(img, cx + bx, cy + by, cx + bx - tab, cy + by, th_f, fg_color);
         }
         6 => {
-            // 7. Ukośne pasy techniczne (jak na tłumiku M4A1-S Printstream)
-            let th = (8.0 * k).round().max(3.0) as i32;
+            // 7. Ukośne pasy techniczne
+            let th = (8.0 * k).max(3.0);
             for i in -2..=2 {
                 let shift = (i as f32) * 22.0 * k;
                 let x_start = (cx - 28.0 * k + shift).clamp(x0 as f32 + 16.0 * k, x0 as f32 + s - 16.0 * k);
                 let x_end = (cx + 28.0 * k + shift).clamp(x0 as f32 + 16.0 * k, x0 as f32 + s - 16.0 * k);
-                draw_thick_line(
+                draw_sharp_line(
                     img,
                     x_start,
                     cy + 34.0 * k,
@@ -145,21 +145,22 @@ pub fn draw_motif(
                     let px = x0 as f32 + (32.0 + sx as f32 * 48.0) * k;
                     let py = y0 as f32 + (32.0 + sy as f32 * 48.0) * k;
                     let sub_hs = (7.0 * k).max(3.0);
-                    let sub_th = (3.0 * k).round().max(2.0) as i32;
+                    let sub_th_i = (3.0 * k).round().max(2.0) as i32;
+                    let sub_th_f = sub_th_i as f32;
                     match rng.gen_range(0..3) {
-                        0 => draw_heavy_x(img, px, py, sub_hs, sub_th, fg_color),
-                        1 => draw_heavy_o(img, px as i32, py as i32, sub_hs as i32, sub_th, fg_color),
+                        0 => draw_heavy_x(img, px, py, sub_hs, sub_th_i, fg_color),
+                        1 => draw_heavy_o(img, px as i32, py as i32, sub_hs as i32, sub_th_i, fg_color),
                         _ => {
-                            draw_thick_line(img, px - sub_hs, py, px + sub_hs, py, sub_th, fg_color);
-                            draw_thick_line(img, px, py - sub_hs, px, py + sub_hs, sub_th, fg_color);
+                            draw_sharp_line(img, px - sub_hs, py, px + sub_hs, py, sub_th_f, fg_color);
+                            draw_sharp_line(img, px, py - sub_hs, px, py + sub_hs, sub_th_f, fg_color);
                         }
                     }
                 }
             }
         }
         8 => {
-            // 9. Oznaczenia typograficzne Printstream (tylko dla średnich i dużych kratek)
-            if size >= 160 {
+            // 9. Oznaczenia typograficzne Printstream
+            if size >= 150 {
                 let labels = ["PRNT-STRM", "X—X", "001", "WHITE // BLACK", "XX // 02"];
                 let label = labels[rng.gen_range(0..labels.len())];
                 if let Ok(font_data) = fs::read("C:\\Windows\\Fonts\\arialbd.ttf") {
