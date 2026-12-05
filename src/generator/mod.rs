@@ -23,7 +23,6 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
     let mut base_rng = rand::thread_rng();
     let seed: u64 = base_rng.gen_range(1..1000);
     let is_387 = seed == 387;
-    // Białe tło gdy użytkownik przełączył tryb w menu LUB gdy wpadł Easter Egg #387
     let white_theme = force_white || is_387;
     let mut rng = StdRng::seed_from_u64(seed);
 
@@ -102,8 +101,8 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
 
     // 3. PRAWA KOLUMNA DETALI
     let rx = 1530;
-    let rw = 900u32;
 
+    // A. Serce w celowniku + kod kreskowy
     let heart_box = Rect::at(rx, 120).of_size(420, 280);
     draw_corner_brackets(&mut img, heart_box, 28, 5, fg);
     draw_heart(&mut img, (rx + 210) as f32, 250.0, 4.4, fg);
@@ -120,9 +119,11 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         bx += thick + gap;
     }
 
+    // B. Szachownica
     draw_checkerboard(&mut img, rx, 435, 25, 3, 36, fg);
 
-    let cmd_box = Rect::at(rx, 575).of_size(rw, 150);
+    // C1. Lewy blok tekstowy (530x150 px)
+    let cmd_box = Rect::at(rx, 575).of_size(530, 150);
     draw_corner_brackets(&mut img, cmd_box, 22, 4, fg);
     if let Some(ref fdata) = font_opt {
         if let Ok(font) = FontRef::try_from_slice(fdata) {
@@ -130,13 +131,32 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
                 "_precise_flick;",
                 "_MANTRA_SYSTEM;",
                 "PRNT_STRM // 001",
-                "WHITE_BLACK_PEARL;",
+                "WHITE_PEARL;",
             ];
             let lbl = labels[rng.gen_range(0..labels.len())];
-            draw_text_mut(&mut img, fg, rx + 36, 622, PxScale::from(54.0), &font, lbl);
+            draw_text_mut(&mut img, fg, rx + 28, 628, PxScale::from(42.0), &font, lbl);
         }
     }
 
+    // C2. Prawy blok obok: celownik techniczny ⊕ + status (340x150 px)
+    let side_box = Rect::at(rx + 560, 575).of_size(340, 150);
+    draw_corner_brackets(&mut img, side_box, 22, 4, fg);
+
+    let target_cx = rx + 635;
+    let target_cy = 650;
+    draw_heavy_o(&mut img, target_cx, target_cy, 32, 6, fg);
+    draw_sharp_line(&mut img, (target_cx - 46) as f32, target_cy as f32, (target_cx + 46) as f32, target_cy as f32, 4.0, fg);
+    draw_sharp_line(&mut img, target_cx as f32, (target_cy - 46) as f32, target_cx as f32, (target_cy + 46) as f32, 4.0, fg);
+
+    if let Some(ref fdata) = font_opt {
+        if let Ok(font) = FontRef::try_from_slice(fdata) {
+            let tag = format!("ID // {:03}", seed);
+            draw_text_mut(&mut img, fg, rx + 705, 622, PxScale::from(26.0), &font, &tag);
+            draw_text_mut(&mut img, fg, rx + 705, 658, PxScale::from(20.0), &font, "FINISH_OK;");
+        }
+    }
+
+    // D. Rząd symboli: O + przekreślone O + strzałki >>>
     draw_heavy_o(&mut img, rx + 85, 835, 52, 16, fg);
     draw_heavy_o(&mut img, rx + 235, 835, 52, 16, fg);
     draw_sharp_line(&mut img, (rx + 180) as f32, 890.0, (rx + 290) as f32, 780.0, 14.0, fg);
@@ -147,7 +167,7 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         draw_sharp_line(&mut img, ax + 28.0, 835.0, ax - 32.0, 890.0, 18.0, fg);
     }
 
-    // E. Dolny moduł: Gwarantowane wypełnienie ramki micro_box (zero pustych miejsc!)
+    // E. Dolny moduł: Gwarantowane wypełnienie micro_box + ukośne pasy
     let micro_box = Rect::at(rx, 940).of_size(430, 350);
     draw_corner_brackets(&mut img, micro_box, 22, 4, fg);
     let box_x = rx + 55;
@@ -169,7 +189,6 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         }
     }
     if !drew {
-        // Awaryjnie rysujemy klasyczne XX w środku ramki
         draw_heavy_x(&mut img, (box_x + 110) as f32, (box_y + 160) as f32, 45.0, 20, fg);
         draw_heavy_x(&mut img, (box_x + 210) as f32, (box_y + 160) as f32, 45.0, 20, fg);
     }
@@ -181,7 +200,7 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         draw_sharp_line(&mut img, sx - 25.0, 1240.0, sx + 30.0, 990.0, 14.0, fg);
     }
 
-    // 4. Perłowy połysk + znak wodny dopasowany do motywu
+    // 4. Perłowy połysk + znak wodny
     effects::apply_pearlescent_sheen(&mut img, &mut rng);
     effects::draw_watermark(&mut img, seed, white_theme);
 
