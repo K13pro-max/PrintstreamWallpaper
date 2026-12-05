@@ -1,5 +1,4 @@
 pub mod effects;
-pub mod motifs;
 pub mod primitives;
 
 use crate::windows_api;
