@@ -19,14 +19,16 @@ pub fn apply_pearlescent_sheen(img: &mut RgbImage, rng: &mut StdRng) {
                     let fx = x as f32 * 0.002;
                     let wave = (fx + fy + phase).sin();
                     if wave > 0.0 {
-                        pixel[0] = (255.0 - wave * 28.0) as u8;
-                        pixel[1] = (255.0 - wave * 6.0) as u8;
+                        // Wyraźniejszy perłowy turkus / mięta
+                        pixel[0] = (255.0 - wave * 58.0) as u8;
+                        pixel[1] = (255.0 - wave * 12.0) as u8;
                         pixel[2] = 255;
                     } else {
+                        // Wyraźniejszy perłowy róż / lawenda
                         let w = -wave;
                         pixel[0] = 255;
-                        pixel[1] = (255.0 - w * 26.0) as u8;
-                        pixel[2] = (255.0 - w * 8.0) as u8;
+                        pixel[1] = (255.0 - w * 54.0) as u8;
+                        pixel[2] = (255.0 - w * 14.0) as u8;
                     }
                 }
             }
