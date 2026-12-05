@@ -19,133 +19,6 @@ use std::{fs, path::Path};
 pub const W: u32 = 2560;
 pub const H: u32 = 1440;
 
-fn collides(placed: &[Rect], candidate: Rect, pad: i32) -> bool {
-    let c_left = candidate.left() - pad;
-    let c_right = candidate.right() + pad;
-    let c_top = candidate.top() - pad;
-    let c_bottom = candidate.bottom() + pad;
-
-    for r in placed {
-        if c_left < r.right() && c_right > r.left() && c_top < r.bottom() && c_bottom > r.top() {
-            return true;
-        }
-    }
-    false
-}
-
-/// Rysuje zwarty, wieloelementowy "arkusz modułowy" Printstream (wzorowany na grafikach referencyjnych)
-fn draw_sticker_cluster(
-    img: &mut RgbImage,
-    rng: &mut StdRng,
-    x0: i32,
-    y0: i32,
-    fg: Rgb<u8>,
-    bg: Rgb<u8>,
-    variant: u32,
-) {
-    let outer = Rect::at(x0, y0).of_size(640, 460);
-    // Ramka narożnikowa wokół całego modułu
-    draw_corner_brackets(img, outer, 22, 4, fg);
-
-    let font_opt = fs::read("C:\\Windows\\Fonts\\arialbd.ttf").ok();
-
-
-    if variant == 0 {
-        // Lewa sekcja: siatka 2x2 dużych znaków (pełne X, obrysowe X, pełne X, obrysowe Y)
-        draw_heavy_x(img, x0 as f32 + 125.0, y0 as f32 + 115.0, 72.0, 32, fg);
-        draw_hollow_x(img, x0 as f32 + 285.0, y0 as f32 + 115.0, 72.0, 32.0, fg, bg);
-        draw_heavy_x(img, x0 as f32 + 125.0, y0 as f32 + 275.0, 72.0, 32, fg);
-        draw_hollow_y(img, x0 as f32 + 285.0, y0 as f32 + 275.0, 72.0, 32.0, fg, bg);
-
-        // Prawa kolumna detali: kanciaste serce w celowniku, szachownica, napis kodowy
-        let heart_box = Rect::at(x0 + 410, y0 + 35).of_size(180, 130);
-        draw_corner_brackets(img, heart_box, 16, 3, fg);
-        draw_heart(img, x0 as f32 + 500.0, y0 as f32 + 95.0, 2.2, fg);
-
-        // Szachownica
-        draw_checkerboard(img, x0 + 410, y0 + 185, 9, 2, 20, fg);
-
-        // Napis techniczny w nawiasach
-        let text_box = Rect::at(x0 + 410, y0 + 240).of_size(180, 56);
-        draw_corner_brackets(img, text_box, 10, 2, fg);
-        if let Some(ref fdata) = font_opt {
-            if let Ok(font) = FontRef::try_from_slice(fdata) {
-                let labels = ["_precise_flick;", "_MANTRA;", "PRNT_STRM;", "SYS // 01"];
-                let lbl = labels[rng.gen_range(0..labels.len())];
-                draw_text_mut(img, fg, x0 + 422, y0 + 258, PxScale::from(18.0), &font, lbl);
-            }
-        }
-
-        // Dolna sekcja prawa: O + przekreślone O + paski
-        draw_heavy_o(img, x0 + 435, y0 + 345, 20, 7, fg);
-        draw_heavy_o(img, x0 + 495, y0 + 345, 20, 7, fg);
-        draw_sharp_line(img, x0 as f32 + 475.0, y0 as f32 + 365.0, x0 as f32 + 515.0, y0 as f32 + 325.0, 6.0, fg);
-
-        for s in 0..5 {
-            let sx = x0 as f32 + 535.0 + s as f32 * 14.0;
-            draw_sharp_line(img, sx - 8.0, y0 as f32 + 365.0, sx + 8.0, y0 as f32 + 325.0, 4.0, fg);
-        }
-
-        // Dolny lewy podpis: HANDLE_WITH_CARE;
-        if let Some(ref fdata) = font_opt {
-            if let Ok(font) = FontRef::try_from_slice(fdata) {
-                draw_text_mut(img, fg, x0 + 55, y0 + 382, PxScale::from(18.0), &font, "HANDLE_");
-                draw_text_mut(img, fg, x0 + 55, y0 + 404, PxScale::from(18.0), &font, "WITH_CARE;");
-            }
-        }
-        // Ukośne pasy na samym dole
-        for s in 0..6 {
-            let sx = x0 as f32 + 250.0 + s as f32 * 22.0;
-            draw_sharp_line(img, sx - 10.0, y0 as f32 + 425.0, sx + 14.0, y0 as f32 + 385.0, 6.0, fg);
-        }
-    } else {
-        // Wariant 1: Biały (perłowy) panel negatywowy na całą szerokość modułu + detale pod spodem
-        let panel = Rect::at(x0 + 30, y0 + 35).of_size(580, 170);
-        draw_filled_rect_mut(img, panel, fg);
-
-        let cy = y0 as f32 + 120.0;
-        draw_heavy_x(img, x0 as f32 + 115.0, cy, 46.0, 20, bg);
-        draw_heavy_x(img, x0 as f32 + 225.0, cy, 46.0, 20, bg);
-        draw_hollow_y(img, x0 as f32 + 335.0, cy, 46.0, 20.0, bg, fg);
-        draw_heart(img, x0 as f32 + 445.0, cy - 6.0, 2.2, bg);
-        draw_heavy_x(img, x0 as f32 + 540.0, cy, 46.0, 20, bg);
-
-        // Pod panelem: kod kreskowy + szachownica + opis
-        let mut bx = x0 + 35;
-        while bx < x0 + 310 {
-            let thick = rng.gen_range(4..12);
-            let gap = rng.gen_range(5..12);
-            draw_filled_rect_mut(img, Rect::at(bx, y0 + 235).of_size(thick as u32, 95), fg);
-            bx += thick + gap;
-        }
-
-        draw_checkerboard(img, x0 + 340, y0 + 235, 13, 3, 20, fg);
-
-        if let Some(ref fdata) = font_opt {
-            if let Ok(font) = FontRef::try_from_slice(fdata) {
-                draw_text_mut(
-                    img,
-                    fg,
-                    x0 + 35,
-                    y0 + 365,
-                    PxScale::from(22.0),
-                    &font,
-                    "PRINTSTREAM // TECH_SPEC_V2",
-                );
-                draw_text_mut(
-                    img,
-                    fg,
-                    x0 + 35,
-                    y0 + 398,
-                    PxScale::from(18.0),
-                    &font,
-                    "_WHITE_BLACK_PEARL_FINISH;",
-                );
-            }
-        }
-    }
-}
-
 pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
     let mut base_rng = rand::thread_rng();
     let seed: u64 = base_rng.gen_range(1..1000);
@@ -156,50 +29,142 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
     let fg = if is_387 { Rgb::from([18, 18, 22]) } else { Rgb::from([255, 255, 255]) };
 
     let mut img = RgbImage::from_pixel(W, H, bg);
-    let mut placed: Vec<Rect> = Vec::new();
 
-    // 0. Strefa ochronna pod napis w prawym górnym rogu
-    placed.push(Rect::at(W as i32 - 720, 0).of_size(720, 120));
+    let font_opt = fs::read("C:\\Windows\\Fonts\\arialbd.ttf").ok();
 
-    // 1. Subtelna ukośna linia konstrukcyjna przecinająca ekran w tle
-    let angle_dir = if rng.gen_bool(0.5) { 1.0 } else { -1.0 };
-    let start_y = if angle_dir > 0.0 { 1180.0 } else { 260.0 };
-    let end_y = if angle_dir > 0.0 { 260.0 } else { 1180.0 };
-    draw_sharp_line(&mut img, 0.0, start_y, W as f32, end_y, 5.0, fg);
-    draw_sharp_line(&mut img, 0.0, start_y + 32.0, W as f32, end_y + 32.0, 2.0, fg);
+    // 1. Zewnętrzna rama kadrująca cały arkusz (z marginesem 75 px od krawędzi ekranu)
+    let master_frame = Rect::at(75, 75).of_size(W - 150, H - 150);
+    draw_corner_brackets(&mut img, master_frame, 48, 7, fg);
 
-    // 2. Rozmieszczamy 3 duże, zwarte "arkusze modułowe" (640x460) bez żadnych kolizji
-    for variant in 0..3 {
-        for _attempt in 0..80 {
-            let px = rng.gen_range(80..(W as i32 - 720));
-            let py = rng.gen_range(90..(H as i32 - 540));
-            let cand = Rect::at(px, py).of_size(640, 460);
+    // Pionowa linia dzieląca arkusz na główną sekcję lewą (1380 px) i prawą kolumnę detali (960 px)
+    let split_x = 1480;
+    draw_sharp_line(&mut img, split_x as f32, 110.0, split_x as f32, (H - 110) as f32, 4.0, fg);
 
-            if !collides(&placed, cand, 50) {
-                placed.push(cand);
-                // Czyścimy wnętrze modułu, żeby ukośna linia z tła nie przecinała napisów w środku
-                draw_filled_rect_mut(&mut img, cand, bg);
-                draw_sticker_cluster(&mut img, &mut rng, px, py, fg, bg, variant % 2);
-                break;
-            }
+    // =========================================================================
+    // 2. LEWA SEKCJA GŁÓWNA: Monumentalna siatka 2x2 + dolny panel przemysłowy
+    // =========================================================================
+    let hs = 185.0; // Połowa rozmiaru gigantycznego znaku (cały znak ma 370x370 px!)
+    let th = 78;    // Grubość ramion
+
+    let c1_x = 420.0;
+    let c2_x = 1040.0;
+    let r1_y = 330.0;
+    let r2_y = 770.0;
+
+    // Losujemy jeden z 3 wariantów układu 4 gigantycznych symboli
+    match rng.gen_range(0..3) {
+        0 => {
+            // Klasyczne XX / XY (jak na arkuszu referencyjnym)
+            draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
+            draw_hollow_x(&mut img, c2_x, r1_y, hs, th as f32, fg, bg);
+            draw_heavy_x(&mut img, c1_x, r2_y, hs, th, fg);
+            draw_hollow_y(&mut img, c2_x, r2_y, hs, th as f32, fg, bg);
+        }
+        1 => {
+            // OX / XX
+            draw_heavy_o(&mut img, c1_x as i32, r1_y as i32, (hs * 0.92) as i32, th - 6, fg);
+            draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
+            draw_hollow_x(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
+            draw_heavy_x(&mut img, c2_x, r2_y, hs, th, fg);
+        }
+        _ => {
+            // XX / XO
+            draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
+            draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
+            draw_hollow_y(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
+            draw_heavy_o(&mut img, c2_x as i32, r2_y as i32, (hs * 0.92) as i32, th - 6, fg);
         }
     }
 
-    // 3. Uzupełniamy wolne przestrzenie mniejszymi, ostrymi blokami satelitarnymi (bez kolizji!)
-    for _ in 0..140 {
-        let size = 150;
-        let px = rng.gen_range(60..(W as i32 - size - 60));
-        let py = rng.gen_range(60..(H as i32 - size - 60));
-        let cand = Rect::at(px, py).of_size(size as u32, size as u32);
-
-        if !collides(&placed, cand, 30) {
-            placed.push(cand);
-            draw_filled_rect_mut(&mut img, cand, bg);
-            let mut sub_rng = StdRng::seed_from_u64(rng.gen());
-            motifs::draw_motif(&mut img, &mut sub_rng, px, py, size, fg);
+    // Dolny pas lewej sekcji (y = 1040..1310): HANDLE_WITH_CARE + ukośne pasy + perłowy panel
+    let care_box = Rect::at(140, 1060).of_size(340, 230);
+    draw_corner_brackets(&mut img, care_box, 24, 5, fg);
+    if let Some(ref fdata) = font_opt {
+        if let Ok(font) = FontRef::try_from_slice(fdata) {
+            draw_text_mut(&mut img, fg, 175, 1110, PxScale::from(42.0), &font, "HANDLE_");
+            draw_text_mut(&mut img, fg, 175, 1165, PxScale::from(42.0), &font, "WITH_CARE;");
+            draw_text_mut(&mut img, fg, 175, 1230, PxScale::from(24.0), &font, "// OLED_SAFE_MODE");
         }
     }
 
+    // Perłowy panel w negatywie w lewym dolnym rogu obok HANDLE_WITH_CARE
+    let neg_panel = Rect::at(520, 1060).of_size(880, 230);
+    draw_filled_rect_mut(&mut img, neg_panel, fg);
+    let p_cy = 1175.0;
+    draw_heavy_x(&mut img, 635.0, p_cy, 58.0, 26, bg);
+    draw_heavy_x(&mut img, 785.0, p_cy, 58.0, 26, bg);
+    draw_heart(&mut img, 945.0, p_cy - 10.0, 2.8, bg);
+    for s in 0..7 {
+        let sx = 1065.0 + s as f32 * 44.0;
+        draw_sharp_line(&mut img, sx - 18.0, p_cy + 65.0, sx + 24.0, p_cy - 65.0, 14.0, bg);
+    }
+
+    // =========================================================================
+    // 3. PRAWA KOLUMNA DETALI (x = 1530..2430): Serce, szachownica, kody i mikro-siatka
+    // =========================================================================
+    let rx = 1530;
+    let rw = 900u32;
+
+    // A. Górny blok: Kanciaste serce w celowniku + kod kreskowy obok
+    let heart_box = Rect::at(rx, 120).of_size(420, 280);
+    draw_corner_brackets(&mut img, heart_box, 28, 5, fg);
+    draw_heart(&mut img, (rx + 210) as f32, 250.0, 4.4, fg);
+
+    let barcode_box = Rect::at(rx + 450, 120).of_size(450, 280);
+    draw_corner_brackets(&mut img, barcode_box, 28, 5, fg);
+    let mut bx = rx + 485;
+    while bx < rx + 865 {
+        let thick = rng.gen_range(6..20);
+        let gap = rng.gen_range(8..20);
+        if bx + thick <= rx + 865 {
+            draw_filled_rect_mut(&mut img, Rect::at(bx, 165).of_size(thick as u32, 190), fg);
+        }
+        bx += thick + gap;
+    }
+
+    // B. Szachownica na całą szerokość prawej kolumny
+    draw_checkerboard(&mut img, rx, 435, 25, 3, 36, fg);
+
+    // C. Blok tekstowy w nawiasach (_precise_flick; / _MANTRA;)
+    let cmd_box = Rect::at(rx, 575).of_size(rw, 150);
+    draw_corner_brackets(&mut img, cmd_box, 22, 4, fg);
+    if let Some(ref fdata) = font_opt {
+        if let Ok(font) = FontRef::try_from_slice(fdata) {
+            let labels = [
+                "_precise_flick;",
+                "_MANTRA_SYSTEM;",
+                "PRNT_STRM // 001",
+                "WHITE_BLACK_PEARL;",
+            ];
+            let lbl = labels[rng.gen_range(0..labels.len())];
+            draw_text_mut(&mut img, fg, rx + 36, 622, PxScale::from(54.0), &font, lbl);
+        }
+    }
+
+    // D. Rząd symboli technicznych: O + przekreślone O + strzałki >>>
+    draw_heavy_o(&mut img, rx + 85, 835, 52, 16, fg);
+    draw_heavy_o(&mut img, rx + 235, 835, 52, 16, fg);
+    draw_sharp_line(&mut img, (rx + 180) as f32, 890.0, (rx + 290) as f32, 780.0, 14.0, fg);
+
+    for a in 0..4 {
+        let ax = (rx + 390 + a * 120) as f32;
+        draw_sharp_line(&mut img, ax - 32.0, 780.0, ax + 28.0, 835.0, 18.0, fg);
+        draw_sharp_line(&mut img, ax + 28.0, 835.0, ax - 32.0, 890.0, 18.0, fg);
+    }
+
+    // E. Dolny moduł: Mikro-siatka znaków + ukośne pasy + podpis
+    let micro_box = Rect::at(rx, 940).of_size(430, 350);
+    draw_corner_brackets(&mut img, micro_box, 22, 4, fg);
+    motifs::draw_motif(&mut img, &mut rng, rx + 15, 955, 320, fg);
+
+    let stripe_box = Rect::at(rx + 460, 940).of_size(440, 350);
+    draw_corner_brackets(&mut img, stripe_box, 22, 4, fg);
+    for s in 0..8 {
+        let sx = (rx + 505 + s * 46) as f32;
+        draw_sharp_line(&mut img, sx - 25.0, 1240.0, sx + 30.0, 990.0, 14.0, fg);
+    }
+
+    // 4. Perłowy połysk na wszystkich białych elementach + znak wodny w rogu
     effects::apply_pearlescent_sheen(&mut img, &mut rng);
     effects::draw_watermark(&mut img, seed, is_387);
 
