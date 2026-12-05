@@ -4,7 +4,6 @@ pub mod primitives;
 
 use crate::windows_api;
 use image::{Rgb, RgbImage};
-use primitives::draw_cell_border;
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use std::path::Path;
 
@@ -27,17 +26,12 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
     } else {
         Rgb::from([255u8, 255u8, 255u8])
     };
-    let grid_color = if is_387 {
-        Rgb::from([220u8, 220u8, 226u8])
-    } else {
-        Rgb::from([22u8, 22u8, 28u8])
-    };
 
     let mut img = RgbImage::from_pixel(W, H, bg_color);
 
     let macro_size = 320i32;
-    let macro_cols = (W as i32) / macro_size;
-    let macro_rows = ((H as i32) + macro_size - 1) / macro_size;
+    let macro_cols = (W as i32) / macro_size; // 8 kolumn (0..7)
+    let macro_rows = ((H as i32) + macro_size - 1) / macro_size; // 5 wierszy
     let mut occupied = vec![vec![false; macro_cols as usize]; macro_rows as usize];
 
     for mr in 0..macro_rows {
@@ -50,9 +44,12 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
             let y0 = mr * macro_size;
             let fits_full_macro = (y0 + macro_size) <= H as i32;
 
-            if fits_full_macro && rng.gen_bool(0.25) {
+            // Strefa ochronna pod napis: prawy górny róg (wiersz 0, ostatnie 3 makro-kolumny = 960 px)
+            let is_watermark_zone = mr == 0 && mc >= (macro_cols - 3);
+
+            // Duży blok 320x320 losujemy tylko poza strefą napisu
+            if !is_watermark_zone && fits_full_macro && rng.gen_bool(0.25) {
                 occupied[mr as usize][mc as usize] = true;
-                draw_cell_border(&mut img, x0, y0, macro_size, grid_color);
                 motifs::draw_motif(&mut img, &mut rng, x0, y0, macro_size, fg_color);
             } else {
                 occupied[mr as usize][mc as usize] = true;
@@ -61,6 +58,11 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
 
                 for sr in 0..sub_rows {
                     for sc in 0..2 {
+                        // Pomijamy górny rząd średnich kratek (y = 0..160) w strefie napisu (prawy górny róg)
+                        if is_watermark_zone && sr == 0 {
+                            continue;
+                        }
+
                         let mx = x0 + sc * med_size;
                         let my = y0 + sr * med_size;
 
@@ -70,12 +72,10 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
                                 for tc in 0..2 {
                                     let sx = mx + tc * small_size;
                                     let sy = my + tr * small_size;
-                                    draw_cell_border(&mut img, sx, sy, small_size, grid_color);
                                     motifs::draw_motif(&mut img, &mut rng, sx, sy, small_size, fg_color);
                                 }
                             }
                         } else {
-                            draw_cell_border(&mut img, mx, my, med_size, grid_color);
                             motifs::draw_motif(&mut img, &mut rng, mx, my, med_size, fg_color);
                         }
                     }
