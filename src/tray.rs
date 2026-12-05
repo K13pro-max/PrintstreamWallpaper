@@ -1,5 +1,4 @@
 use crate::generator::primitives::draw_heavy_x;
-
 use image::{Rgb, RgbImage, RgbaImage};
 use std::path::Path;
 use tray_icon::{
@@ -31,14 +30,18 @@ pub fn prepare_icons(ico_path: &Path) -> Icon {
     Icon::from_rgba(rgba, size, size).expect("Nie udało się utworzyć ikonki")
 }
 
-pub fn build_tray(icon: Icon) -> (TrayIcon, MenuId, MenuId) {
+pub fn build_tray(icon: Icon) -> (TrayIcon, MenuId, MenuId, MenuId) {
     let tray_menu = Menu::new();
     let item_next = MenuItem::new("Losuj nowy pattern teraz", true, None);
+    let item_theme = MenuItem::new("Przełącz tło (Czarne / Białe)", true, None);
     let item_quit = MenuItem::new("Zamknij", true, None);
+
     tray_menu.append(&item_next).unwrap();
+    tray_menu.append(&item_theme).unwrap();
     tray_menu.append(&item_quit).unwrap();
 
     let next_id = item_next.id().clone();
+    let theme_id = item_theme.id().clone();
     let quit_id = item_quit.id().clone();
 
     let tray_icon = TrayIconBuilder::new()
@@ -48,5 +51,5 @@ pub fn build_tray(icon: Icon) -> (TrayIcon, MenuId, MenuId) {
         .build()
         .unwrap();
 
-    (tray_icon, next_id, quit_id)
+    (tray_icon, next_id, theme_id, quit_id)
 }

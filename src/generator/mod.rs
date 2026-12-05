@@ -19,56 +19,58 @@ use std::{fs, path::Path};
 pub const W: u32 = 2560;
 pub const H: u32 = 1440;
 
-pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
+pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool) {
     let mut base_rng = rand::thread_rng();
     let seed: u64 = base_rng.gen_range(1..1000);
     let is_387 = seed == 387;
+    // Białe tło gdy użytkownik przełączył tryb w menu LUB gdy wpadł Easter Egg #387
+    let white_theme = force_white || is_387;
     let mut rng = StdRng::seed_from_u64(seed);
 
-    let bg = if is_387 { Rgb::from([245, 245, 248]) } else { Rgb::from([0, 0, 0]) };
-    let fg = if is_387 { Rgb::from([18, 18, 22]) } else { Rgb::from([255, 255, 255]) };
+    let bg = if white_theme {
+        Rgb::from([245, 245, 248])
+    } else {
+        Rgb::from([0, 0, 0])
+    };
+    let fg = if white_theme {
+        Rgb::from([18, 18, 22])
+    } else {
+        Rgb::from([255, 255, 255])
+    };
 
     let mut img = RgbImage::from_pixel(W, H, bg);
-
     let font_opt = fs::read("C:\\Windows\\Fonts\\arialbd.ttf").ok();
 
-    // 1. Zewnętrzna rama kadrująca cały arkusz (z marginesem 75 px od krawędzi ekranu)
+    // 1. Zewnętrzna rama kadrująca cały arkusz
     let master_frame = Rect::at(75, 75).of_size(W - 150, H - 150);
     draw_corner_brackets(&mut img, master_frame, 48, 7, fg);
 
-    // Pionowa linia dzieląca arkusz na główną sekcję lewą (1380 px) i prawą kolumnę detali (960 px)
     let split_x = 1480;
     draw_sharp_line(&mut img, split_x as f32, 110.0, split_x as f32, (H - 110) as f32, 4.0, fg);
 
-    // =========================================================================
     // 2. LEWA SEKCJA GŁÓWNA: Monumentalna siatka 2x2 + dolny panel przemysłowy
-    // =========================================================================
-    let hs = 185.0; // Połowa rozmiaru gigantycznego znaku (cały znak ma 370x370 px!)
-    let th = 78;    // Grubość ramion
+    let hs = 185.0;
+    let th = 78;
 
     let c1_x = 420.0;
     let c2_x = 1040.0;
     let r1_y = 330.0;
     let r2_y = 770.0;
 
-    // Losujemy jeden z 3 wariantów układu 4 gigantycznych symboli
     match rng.gen_range(0..3) {
         0 => {
-            // Klasyczne XX / XY (jak na arkuszu referencyjnym)
             draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
             draw_hollow_x(&mut img, c2_x, r1_y, hs, th as f32, fg, bg);
             draw_heavy_x(&mut img, c1_x, r2_y, hs, th, fg);
             draw_hollow_y(&mut img, c2_x, r2_y, hs, th as f32, fg, bg);
         }
         1 => {
-            // OX / XX
             draw_heavy_o(&mut img, c1_x as i32, r1_y as i32, (hs * 0.92) as i32, th - 6, fg);
             draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
             draw_hollow_x(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
             draw_heavy_x(&mut img, c2_x, r2_y, hs, th, fg);
         }
         _ => {
-            // XX / XO
             draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
             draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
             draw_hollow_y(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
@@ -76,18 +78,17 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         }
     }
 
-    // Dolny pas lewej sekcji (y = 1040..1310): HANDLE_WITH_CARE + ukośne pasy + perłowy panel
     let care_box = Rect::at(140, 1060).of_size(340, 230);
     draw_corner_brackets(&mut img, care_box, 24, 5, fg);
     if let Some(ref fdata) = font_opt {
         if let Ok(font) = FontRef::try_from_slice(fdata) {
             draw_text_mut(&mut img, fg, 175, 1110, PxScale::from(42.0), &font, "HANDLE_");
             draw_text_mut(&mut img, fg, 175, 1165, PxScale::from(42.0), &font, "WITH_CARE;");
-            draw_text_mut(&mut img, fg, 175, 1230, PxScale::from(24.0), &font, "// OLED_SAFE_MODE");
+            let mode_lbl = if white_theme { "// WHITEOUT_MODE" } else { "// OLED_SAFE_MODE" };
+            draw_text_mut(&mut img, fg, 175, 1230, PxScale::from(24.0), &font, mode_lbl);
         }
     }
 
-    // Perłowy panel w negatywie w lewym dolnym rogu obok HANDLE_WITH_CARE
     let neg_panel = Rect::at(520, 1060).of_size(880, 230);
     draw_filled_rect_mut(&mut img, neg_panel, fg);
     let p_cy = 1175.0;
@@ -99,13 +100,10 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         draw_sharp_line(&mut img, sx - 18.0, p_cy + 65.0, sx + 24.0, p_cy - 65.0, 14.0, bg);
     }
 
-    // =========================================================================
-    // 3. PRAWA KOLUMNA DETALI (x = 1530..2430): Serce, szachownica, kody i mikro-siatka
-    // =========================================================================
+    // 3. PRAWA KOLUMNA DETALI
     let rx = 1530;
     let rw = 900u32;
 
-    // A. Górny blok: Kanciaste serce w celowniku + kod kreskowy obok
     let heart_box = Rect::at(rx, 120).of_size(420, 280);
     draw_corner_brackets(&mut img, heart_box, 28, 5, fg);
     draw_heart(&mut img, (rx + 210) as f32, 250.0, 4.4, fg);
@@ -122,10 +120,8 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         bx += thick + gap;
     }
 
-    // B. Szachownica na całą szerokość prawej kolumny
     draw_checkerboard(&mut img, rx, 435, 25, 3, 36, fg);
 
-    // C. Blok tekstowy w nawiasach (_precise_flick; / _MANTRA;)
     let cmd_box = Rect::at(rx, 575).of_size(rw, 150);
     draw_corner_brackets(&mut img, cmd_box, 22, 4, fg);
     if let Some(ref fdata) = font_opt {
@@ -141,7 +137,6 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         }
     }
 
-    // D. Rząd symboli technicznych: O + przekreślone O + strzałki >>>
     draw_heavy_o(&mut img, rx + 85, 835, 52, 16, fg);
     draw_heavy_o(&mut img, rx + 235, 835, 52, 16, fg);
     draw_sharp_line(&mut img, (rx + 180) as f32, 890.0, (rx + 290) as f32, 780.0, 14.0, fg);
@@ -152,10 +147,32 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         draw_sharp_line(&mut img, ax + 28.0, 835.0, ax - 32.0, 890.0, 18.0, fg);
     }
 
-    // E. Dolny moduł: Mikro-siatka znaków + ukośne pasy + podpis
+    // E. Dolny moduł: Gwarantowane wypełnienie ramki micro_box (zero pustych miejsc!)
     let micro_box = Rect::at(rx, 940).of_size(430, 350);
     draw_corner_brackets(&mut img, micro_box, 22, 4, fg);
-    motifs::draw_motif(&mut img, &mut rng, rx + 15, 955, 320, fg);
+    let box_x = rx + 55;
+    let box_y = 955;
+    let box_size = 320;
+    let mut drew = false;
+    for _ in 0..15 {
+        motifs::draw_motif(&mut img, &mut rng, box_x, box_y, box_size, fg);
+        'check: for dy in (20..box_size - 20).step_by(16) {
+            for dx in (20..box_size - 20).step_by(16) {
+                if img.get_pixel((box_x + dx) as u32, (box_y + dy) as u32) != &bg {
+                    drew = true;
+                    break 'check;
+                }
+            }
+        }
+        if drew {
+            break;
+        }
+    }
+    if !drew {
+        // Awaryjnie rysujemy klasyczne XX w środku ramki
+        draw_heavy_x(&mut img, (box_x + 110) as f32, (box_y + 160) as f32, 45.0, 20, fg);
+        draw_heavy_x(&mut img, (box_x + 210) as f32, (box_y + 160) as f32, 45.0, 20, fg);
+    }
 
     let stripe_box = Rect::at(rx + 460, 940).of_size(440, 350);
     draw_corner_brackets(&mut img, stripe_box, 22, 4, fg);
@@ -164,9 +181,9 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path) {
         draw_sharp_line(&mut img, sx - 25.0, 1240.0, sx + 30.0, 990.0, 14.0, fg);
     }
 
-    // 4. Perłowy połysk na wszystkich białych elementach + znak wodny w rogu
+    // 4. Perłowy połysk + znak wodny dopasowany do motywu
     effects::apply_pearlescent_sheen(&mut img, &mut rng);
-    effects::draw_watermark(&mut img, seed, is_387);
+    effects::draw_watermark(&mut img, seed, white_theme);
 
     if img.save(output_path).is_ok() {
         windows_api::set_wallpaper(output_path);
