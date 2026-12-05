@@ -35,26 +35,23 @@ pub fn apply_pearlescent_sheen(img: &mut RgbImage, rng: &mut StdRng) {
         });
 }
 
-pub fn draw_watermark(img: &mut RgbImage, seed: u64, is_387: bool) {
-    if let Ok(font_data) = fs::read("C:\\Windows\\Fonts\\arial.ttf") {
+pub fn draw_watermark(img: &mut RgbImage, white_theme: bool) {
+    if let Ok(font_data) = fs::read("C:\\Windows\\Fonts\\arialbd.ttf") {
         if let Ok(font) = FontRef::try_from_slice(&font_data) {
-            let tekst = if is_387 {
-                format!("PRINTSTREAM // pattern index: {} [WHITEOUT]", seed)
-            } else {
-                format!("PRINTSTREAM // pattern index: {}", seed)
-            };
+            let tekst = "// PRINTSTREAM";
             let scale = PxScale::from(22.0);
-            let (tw, _th) = text_size(scale, &font, &tekst);
+            let (tw, _th) = text_size(scale, &font, tekst);
 
-            let pos_x = (W - 24).saturating_sub(tw) as i32;
-            let pos_y = 24;
+            let pos_x = (W as i32 - tw as i32 - 75).max(20);
+            let pos_y = 32;
 
-            let text_color = if is_387 {
-                Rgb::from([20u8, 20u8, 24u8])
+            // Pure white (255, 255, 255) on black background so the pearlescent shader picks it up
+            let text_color = if white_theme {
+                Rgb::from([18u8, 18u8, 22u8])
             } else {
-                Rgb::from([210u8, 210u8, 220u8])
+                Rgb::from([255u8, 255u8, 255u8])
             };
-            draw_text_mut(img, text_color, pos_x, pos_y, scale, &font, &tekst);
+            draw_text_mut(img, text_color, pos_x, pos_y, scale, &font, tekst);
         }
     }
 }

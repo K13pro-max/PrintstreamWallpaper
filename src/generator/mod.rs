@@ -6,12 +6,12 @@ use crate::windows_api;
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
-    drawing::{draw_filled_rect_mut, draw_text_mut},
+    drawing::{draw_filled_rect_mut, draw_text_mut, text_size},
     rect::Rect,
 };
 use primitives::{
     draw_checkerboard, draw_corner_brackets, draw_heart, draw_heavy_o, draw_heavy_x,
-    draw_hollow_x, draw_hollow_y, draw_sharp_line,
+    draw_hollow_x, draw_hollow_y, draw_printstream_barcode, draw_sharp_line,
 };
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use std::{fs, path::Path};
@@ -19,11 +19,10 @@ use std::{fs, path::Path};
 pub const W: u32 = 2560;
 pub const H: u32 = 1440;
 
-pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool) {
+pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     let mut base_rng = rand::thread_rng();
     let seed: u64 = base_rng.gen_range(1..1000);
-    let is_387 = seed == 387;
-    let white_theme = force_white || is_387;
+    let white_theme = force_white;
     let mut rng = StdRng::seed_from_u64(seed);
 
     let bg = if white_theme {
@@ -138,7 +137,7 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         }
     }
 
-    // C2. Prawy blok obok: celownik techniczny ⊕ + status (340x150 px)
+    // C2. Prawy blok obok: celownik techniczny ⊕ + ID (340x150 px)
     let side_box = Rect::at(rx + 560, 575).of_size(340, 150);
     draw_corner_brackets(&mut img, side_box, 22, 4, fg);
 
@@ -167,32 +166,27 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         draw_sharp_line(&mut img, ax + 28.0, 835.0, ax - 32.0, 890.0, 18.0, fg);
     }
 
-    // E. Dolny moduł: Gwarantowane wypełnienie micro_box + ukośne pasy
-    let micro_box = Rect::at(rx, 940).of_size(430, 350);
-    draw_corner_brackets(&mut img, micro_box, 22, 4, fg);
-    let box_x = rx + 55;
-    let box_y = 955;
-    let box_size = 320;
-    let mut drew = false;
-    for _ in 0..15 {
-        motifs::draw_motif(&mut img, &mut rng, box_x, box_y, box_size, fg);
-        'check: for dy in (20..box_size - 20).step_by(16) {
-            for dx in (20..box_size - 20).step_by(16) {
-                if img.get_pixel((box_x + dx) as u32, (box_y + dy) as u32) != &bg {
-                    drew = true;
-                    break 'check;
-                }
-            }
+    // E1. Górny box tekstowy (430x155 px) z dużym, wycentrowanym napisem
+    let label_box = Rect::at(rx, 940).of_size(430, 155);
+    draw_corner_brackets(&mut img, label_box, 20, 4, fg);
+    if let Some(ref fdata) = font_opt {
+        if let Ok(font) = FontRef::try_from_slice(fdata) {
+            let labels = ["XX // 02", "PRNT-STRM", "WHITE // BLK", "SYS // 387", "X — X"];
+            let lbl = labels[rng.gen_range(0..labels.len())];
+            let scale = PxScale::from(68.0);
+            let (tw, th) = text_size(scale, &font, lbl);
+            let tx = rx + (430 - tw as i32) / 2;
+            let ty = 940 + (155 - th as i32) / 2;
+            draw_text_mut(&mut img, fg, tx, ty, scale, &font, lbl);
         }
-        if drew {
-            break;
-        }
-    }
-    if !drew {
-        draw_heavy_x(&mut img, (box_x + 110) as f32, (box_y + 160) as f32, 45.0, 20, fg);
-        draw_heavy_x(&mut img, (box_x + 210) as f32, (box_y + 160) as f32, 45.0, 20, fg);
     }
 
+    // E2. Dolny box (430x165 px) z prawdziwym kodem kreskowym "PRINTSTREAM" (bez podpisu)
+    let bc_bottom_box = Rect::at(rx, 1125).of_size(430, 165);
+    draw_corner_brackets(&mut img, bc_bottom_box, 20, 4, fg);
+    draw_printstream_barcode(&mut img, rx + 30, 1152, 370, 110, fg);
+
+    // E3. Prawy dolny box z ukośnymi pasami
     let stripe_box = Rect::at(rx + 460, 940).of_size(440, 350);
     draw_corner_brackets(&mut img, stripe_box, 22, 4, fg);
     for s in 0..8 {
@@ -200,14 +194,11 @@ pub fn generate_wallpaper(output_path: &Path, ico_path: &Path, force_white: bool
         draw_sharp_line(&mut img, sx - 25.0, 1240.0, sx + 30.0, 990.0, 14.0, fg);
     }
 
-    // 4. Perłowy połysk + znak wodny
+    // 4. Napis "// PRINTSTREAM" przed połyskiem, żeby też dostał efekt perłowy
+    effects::draw_watermark(&mut img, white_theme);
     effects::apply_pearlescent_sheen(&mut img, &mut rng);
-    effects::draw_watermark(&mut img, seed, white_theme);
 
     if img.save(output_path).is_ok() {
         windows_api::set_wallpaper(output_path);
-        if is_387 {
-            windows_api::show_whiteout_toast(ico_path);
-        }
     }
 }

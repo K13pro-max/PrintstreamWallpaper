@@ -38,7 +38,7 @@ fn main() {
 
     thread::spawn(move || loop {
         let force_white = worker_white_mode.load(Ordering::Relaxed);
-        generator::generate_wallpaper(&output_path, &ico_path, force_white);
+        generator::generate_wallpaper(&output_path, force_white);
         let _ = rx.recv_timeout(Duration::from_secs(15 * 60));
     });
 
@@ -52,7 +52,6 @@ fn main() {
                 if menu_event.id == next_id {
                     let _ = tx.send(());
                 } else if menu_event.id == theme_id {
-                    // Przełączamy stan czarny <-> biały i od razu generujemy nową tapetę
                     let prev = is_white_mode.load(Ordering::Relaxed);
                     is_white_mode.store(!prev, Ordering::Relaxed);
                     let _ = tx.send(());

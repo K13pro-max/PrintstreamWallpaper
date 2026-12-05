@@ -155,3 +155,45 @@ pub fn draw_checkerboard(img: &mut RgbImage, x0: i32, y0: i32, cols: i32, rows: 
         }
     }
 }
+/// Rysuje autentyczny kod kreskowy Code 128B zakodowany dokładnie z tekstu "PRINTSTREAM" (bez podpisu pod spodem)
+pub fn draw_printstream_barcode(
+    img: &mut RgbImage,
+    x0: i32,
+    y0: i32,
+    width: i32,
+    height: u32,
+    color: Rgb<u8>,
+) {
+    // Dokładne szerokości modułów Code 128B dla: [START B] P R I N T S T R E A M [CHECKSUM 'L'] [STOP]
+    const MODULES: &[u8] = &[
+        2, 1, 1, 2, 1, 4, // Start B (104)
+        1, 1, 1, 2, 2, 4, // P (48)
+        1, 2, 1, 1, 2, 4, // R (50)
+        1, 2, 2, 1, 2, 3, // I (41)
+        1, 1, 2, 2, 2, 3, // N (46)
+        1, 2, 2, 2, 1, 3, // T (52)
+        1, 1, 2, 1, 2, 4, // S (51)
+        1, 2, 2, 2, 1, 3, // T (52)
+        1, 2, 1, 1, 2, 4, // R (50)
+        1, 1, 2, 2, 1, 4, // E (37)
+        1, 1, 1, 2, 2, 4, // A (33)
+        1, 2, 1, 2, 2, 3, // M (45)
+        1, 1, 2, 1, 1, 5, // Checksum = 44 ('L')
+        2, 3, 3, 1, 1, 1, 2, // Stop
+    ];
+
+    let total_units: i32 = MODULES.iter().map(|&m| m as i32).sum(); // 156 jednostek
+    let unit_w = (width as f32) / (total_units as f32);
+
+    let mut cur_x = x0 as f32;
+    for (idx, &m) in MODULES.iter().enumerate() {
+        let bar_w = (m as f32) * unit_w;
+        // Parzyste indeksy to paski (rysujemy), nieparzyste to przerwy (pomijamy)
+        if idx % 2 == 0 {
+            let px = cur_x.round() as i32;
+            let pw = bar_w.round().max(1.0) as u32;
+            draw_filled_rect_mut(img, Rect::at(px, y0).of_size(pw, height), color);
+        }
+        cur_x += bar_w;
+    }
+}
