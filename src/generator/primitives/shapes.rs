@@ -1,8 +1,5 @@
 use image::{Rgb, RgbImage};
-use imageproc::{
-    drawing::{draw_polygon_mut},
-    point::Point,
-};
+use imageproc::{drawing::draw_polygon_mut, point::Point};
 
 pub fn draw_sharp_line(
     img: &mut RgbImage,
@@ -27,6 +24,26 @@ pub fn draw_sharp_line(
         Point::new((x1 + nx).round() as i32, (y1 + ny).round() as i32),
         Point::new((x1 - nx).round() as i32, (y1 - ny).round() as i32),
         Point::new((x0 - nx).round() as i32, (y0 - ny).round() as i32),
+    ];
+    draw_polygon_mut(img, &pts, color);
+}
+
+/// Rysuje równoległobok (ukośny pasek) z idealnie poziomymi krawędziami na górze i dole
+pub fn draw_slanted_bar(
+    img: &mut RgbImage,
+    x_bottom: f32,
+    y_bottom: f32,
+    x_top: f32,
+    y_top: f32,
+    horiz_width: f32,
+    color: Rgb<u8>,
+) {
+    let hw = horiz_width * 0.5;
+    let pts = [
+        Point::new((x_top - hw).round() as i32, y_top.round() as i32),
+        Point::new((x_top + hw).round() as i32, y_top.round() as i32),
+        Point::new((x_bottom + hw).round() as i32, y_bottom.round() as i32),
+        Point::new((x_bottom - hw).round() as i32, y_bottom.round() as i32),
     ];
     draw_polygon_mut(img, &pts, color);
 }
@@ -75,7 +92,6 @@ pub fn draw_heavy_o(
     }
 }
 
-/// Rysuje idealnie gładki niepełny pierścień (półksiężyc C z arkusza SVG) z otwarciem po prawej stronie
 pub fn draw_crescent_o(
     img: &mut RgbImage,
     cx: i32,
@@ -95,7 +111,6 @@ pub fn draw_crescent_o(
     let min_y = (cy - r_out.ceil() as i32).max(0);
     let max_y = (cy + r_out.ceil() as i32).min(img.height() as i32 - 1);
 
-    // Kąt otwarcia po prawej stronie (od -45° do +45°, czyli 0.78 radiana)
     let gap_angle = 0.78_f32;
 
     for y in min_y..=max_y {
@@ -104,7 +119,7 @@ pub fn draw_crescent_o(
             let dx = (x - cx) as f32;
             let dist_sq = dx * dx + dy * dy;
             if dist_sq >= r_in_sq && dist_sq <= r_out_sq {
-                let angle = dy.atan2(dx); // od -PI do +PI (0 to prawa strona)
+                let angle = dy.atan2(dx);
                 if angle.abs() > gap_angle {
                     img.put_pixel(x as u32, y as u32, fg);
                 }
@@ -112,7 +127,6 @@ pub fn draw_crescent_o(
         }
     }
 }
-
 
 pub fn draw_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, color: Rgb<u8>) {
     let s = 14.0 * scale;
@@ -160,8 +174,7 @@ fn point_in_poly(px: f32, py: f32, poly: &[(f32, f32)]) -> bool {
     inside
 }
 
-/// Rysuje podwójne serce Printstream o stałej grubości krawędzi 45° i pełnym sercem w środku
-pub fn draw_double_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, fg: Rgb<u8>, _bg: Rgb<u8>) {
+pub fn draw_hollow_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, fg: Rgb<u8>) {
     let s = 22.0 * scale;
     let poly = [
         (cx, cy - s * 0.35),
@@ -172,8 +185,7 @@ pub fn draw_double_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, fg: R
         (cx - s * 0.55, cy - s * 0.90),
     ];
 
-    let stroke_w = 3.2 * scale;
-    let gap_w = 3.4 * scale;
+    let stroke_w = 3.4 * scale;
 
     let min_x = (cx - s * 1.2).floor().max(0.0) as u32;
     let max_x = (cx + s * 1.2).ceil().min(img.width() as f32 - 1.0) as u32;
@@ -191,12 +203,10 @@ pub fn draw_double_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, fg: R
                     let (x1, y1) = poly[(i + 1) % poly.len()];
                     min_d = min_d.min(dist_to_segment(px, py, x0, y0, x1, y1));
                 }
-                // Zewnętrzny obrys o stałej grubości LUB wewnętrzne pełne serce po równej przerwie
-                if min_d <= stroke_w || min_d >= (stroke_w + gap_w) {
+                if min_d <= stroke_w {
                     img.put_pixel(x, y, fg);
                 }
             }
         }
     }
 }
-

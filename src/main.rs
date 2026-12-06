@@ -30,7 +30,6 @@ fn main() {
     let icon = tray::prepare_icons(&ico_path);
     let (_tray_icon, next_id, theme_id, quit_id) = tray::build_tray(icon);
 
-    // Flaga trybu białego (domyślnie false = czarne tło OLED)
     let is_white_mode = Arc::new(AtomicBool::new(false));
     let worker_white_mode = Arc::clone(&is_white_mode);
 

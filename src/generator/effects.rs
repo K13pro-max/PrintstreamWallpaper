@@ -19,12 +19,10 @@ pub fn apply_pearlescent_sheen(img: &mut RgbImage, rng: &mut StdRng) {
                     let fx = x as f32 * 0.002;
                     let wave = (fx + fy + phase).sin();
                     if wave > 0.0 {
-                        // Wyraźniejszy perłowy turkus / mięta
                         pixel[0] = (255.0 - wave * 58.0) as u8;
                         pixel[1] = (255.0 - wave * 12.0) as u8;
                         pixel[2] = 255;
                     } else {
-                        // Wyraźniejszy perłowy róż / lawenda
                         let w = -wave;
                         pixel[0] = 255;
                         pixel[1] = (255.0 - w * 54.0) as u8;
@@ -45,7 +43,6 @@ pub fn draw_watermark(img: &mut RgbImage, white_theme: bool) {
             let pos_x = (W as i32 - tw as i32 - 75).max(20);
             let pos_y = 32;
 
-            // Pure white (255, 255, 255) on black background so the pearlescent shader picks it up
             let text_color = if white_theme {
                 Rgb::from([18u8, 18u8, 22u8])
             } else {
