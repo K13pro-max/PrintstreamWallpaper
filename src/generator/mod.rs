@@ -9,8 +9,9 @@ use imageproc::{
     rect::Rect,
 };
 use primitives::{
-    draw_checkerboard, draw_corner_brackets, draw_heart, draw_heavy_o, draw_heavy_x,
-    draw_hollow_x, draw_hollow_y, draw_printstream_barcode, draw_sharp_line,
+    draw_checkerboard, draw_checkered_x, draw_corner_brackets, draw_crescent_o,
+    draw_double_heart, draw_four_point_sparkle, draw_heart, draw_heavy_o, draw_icon_box,
+    draw_printstream_barcode, draw_segmented_x, draw_segmented_y, draw_sharp_line,
 };
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use std::{fs, path::Path};
@@ -34,9 +35,19 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     } else {
         Rgb::from([255, 255, 255])
     };
+    let sparkle_color = if white_theme {
+        Rgb::from([222, 222, 230])
+    } else {
+        Rgb::from([24, 24, 30])
+    };
 
     let mut img = RgbImage::from_pixel(W, H, bg);
     let font_opt = fs::read("C:\\Windows\\Fonts\\arialbd.ttf").ok();
+
+    // 0. Duże czteroramienne rozbłyski (sparkles) w tle pod głównymi elementami
+    draw_four_point_sparkle(&mut img, 540.0, 520.0, 390.0, sparkle_color);
+    draw_four_point_sparkle(&mut img, 1180.0, 820.0, 310.0, sparkle_color);
+    draw_four_point_sparkle(&mut img, 1980.0, 560.0, 350.0, sparkle_color);
 
     // 1. Zewnętrzna rama kadrująca cały arkusz
     let master_frame = Rect::at(75, 75).of_size(W - 150, H - 150);
@@ -45,7 +56,7 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     let split_x = 1480;
     draw_sharp_line(&mut img, split_x as f32, 110.0, split_x as f32, (H - 110) as f32, 4.0, fg);
 
-    // 2. LEWA SEKCJA GŁÓWNA: Monumentalna siatka 2x2 + dolny panel przemysłowy
+    // 2. LEWA SEKCJA GŁÓWNA: Monumentalna siatka 2x2 (Checkered X + Segmented CAD X/Y)
     let hs = 185.0;
     let th = 78;
 
@@ -56,25 +67,28 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
 
     match rng.gen_range(0..3) {
         0 => {
-            draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
-            draw_hollow_x(&mut img, c2_x, r1_y, hs, th as f32, fg, bg);
-            draw_heavy_x(&mut img, c1_x, r2_y, hs, th, fg);
-            draw_hollow_y(&mut img, c2_x, r2_y, hs, th as f32, fg, bg);
+            draw_checkered_x(&mut img, c1_x, r1_y, hs, th, fg, bg);
+            draw_segmented_x(&mut img, c2_x, r1_y, hs, th as f32, fg, bg);
+            draw_checkered_x(&mut img, c1_x, r2_y, hs, th, fg, bg);
+            draw_segmented_y(&mut img, c2_x, r2_y, hs, th as f32, fg, bg);
         }
         1 => {
             draw_heavy_o(&mut img, c1_x as i32, r1_y as i32, (hs * 0.92) as i32, th - 6, fg);
-            draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
-            draw_hollow_x(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
-            draw_heavy_x(&mut img, c2_x, r2_y, hs, th, fg);
+            draw_sharp_line(&mut img, c1_x - hs * 0.85, r1_y + hs * 0.85, c1_x + hs * 0.85, r1_y - hs * 0.85, 28.0, fg);
+            draw_checkered_x(&mut img, c2_x, r1_y, hs, th, fg, bg);
+            draw_segmented_x(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
+            draw_checkered_x(&mut img, c2_x, r2_y, hs, th, fg, bg);
         }
         _ => {
-            draw_heavy_x(&mut img, c1_x, r1_y, hs, th, fg);
-            draw_heavy_x(&mut img, c2_x, r1_y, hs, th, fg);
-            draw_hollow_y(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
+            draw_checkered_x(&mut img, c1_x, r1_y, hs, th, fg, bg);
+            draw_checkered_x(&mut img, c2_x, r1_y, hs, th, fg, bg);
+            draw_segmented_y(&mut img, c1_x, r2_y, hs, th as f32, fg, bg);
             draw_heavy_o(&mut img, c2_x as i32, r2_y as i32, (hs * 0.92) as i32, th - 6, fg);
+            draw_sharp_line(&mut img, c2_x - hs * 0.85, r2_y + hs * 0.85, c2_x + hs * 0.85, r2_y - hs * 0.85, 28.0, fg);
         }
     }
 
+    // Dolny lewy moduł: HANDLE_WITH_CARE
     let care_box = Rect::at(140, 1060).of_size(340, 230);
     draw_corner_brackets(&mut img, care_box, 24, 5, fg);
     if let Some(ref fdata) = font_opt {
@@ -86,11 +100,12 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
         }
     }
 
+    // Dolny perłowy panel w negatywie z Checkered XX + sercem + ukośnymi pasami
     let neg_panel = Rect::at(520, 1060).of_size(880, 230);
     draw_filled_rect_mut(&mut img, neg_panel, fg);
     let p_cy = 1175.0;
-    draw_heavy_x(&mut img, 635.0, p_cy, 58.0, 26, bg);
-    draw_heavy_x(&mut img, 785.0, p_cy, 58.0, 26, bg);
+    draw_checkered_x(&mut img, 635.0, p_cy, 58.0, 26, bg, fg);
+    draw_checkered_x(&mut img, 785.0, p_cy, 58.0, 26, bg, fg);
     draw_heart(&mut img, 945.0, p_cy - 10.0, 2.8, bg);
     for s in 0..7 {
         let sx = 1065.0 + s as f32 * 44.0;
@@ -100,10 +115,11 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     // 3. PRAWA KOLUMNA DETALI
     let rx = 1530;
 
-    // A. Serce w celowniku + kod kreskowy
+    // A. Podwójne serce + pełne serce w celowniku oraz kod kreskowy
     let heart_box = Rect::at(rx, 120).of_size(420, 280);
     draw_corner_brackets(&mut img, heart_box, 28, 5, fg);
-    draw_heart(&mut img, (rx + 210) as f32, 250.0, 4.4, fg);
+    draw_double_heart(&mut img, (rx + 145) as f32, 250.0, 3.6, fg, bg);
+    draw_heart(&mut img, (rx + 285) as f32, 250.0, 3.6, fg);
 
     let barcode_box = Rect::at(rx + 450, 120).of_size(450, 280);
     draw_corner_brackets(&mut img, barcode_box, 28, 5, fg);
@@ -120,7 +136,7 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     // B. Szachownica
     draw_checkerboard(&mut img, rx, 435, 25, 3, 36, fg);
 
-    // C1. Lewy blok tekstowy (530x150 px)
+    // C1. Lewy blok tekstowy
     let cmd_box = Rect::at(rx, 575).of_size(530, 150);
     draw_corner_brackets(&mut img, cmd_box, 22, 4, fg);
     if let Some(ref fdata) = font_opt {
@@ -136,7 +152,7 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
         }
     }
 
-    // C2. Prawy blok obok: celownik techniczny ⊕ + ID (340x150 px)
+    // C2. Prawy blok obok: celownik techniczny ⊕ + ID
     let side_box = Rect::at(rx + 560, 575).of_size(340, 150);
     draw_corner_brackets(&mut img, side_box, 22, 4, fg);
 
@@ -154,18 +170,27 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
         }
     }
 
-    // D. Rząd symboli: O + przekreślone O + strzałki >>>
-    draw_heavy_o(&mut img, rx + 85, 835, 52, 16, fg);
-    draw_heavy_o(&mut img, rx + 235, 835, 52, 16, fg);
-    draw_sharp_line(&mut img, (rx + 180) as f32, 890.0, (rx + 290) as f32, 780.0, 14.0, fg);
+    // D. Rząd ikon wektorowych z SVG: Ø + niepełny łuk C + kwadratowa ikona [x] + celownik [ + ]
+    draw_heavy_o(&mut img, rx + 65, 835, 42, 14, fg);
+    draw_sharp_line(&mut img, (rx + 20) as f32, 880.0, (rx + 110) as f32, 790.0, 12.0, fg);
 
-    for a in 0..4 {
-        let ax = (rx + 390 + a * 120) as f32;
-        draw_sharp_line(&mut img, ax - 32.0, 780.0, ax + 28.0, 835.0, 18.0, fg);
-        draw_sharp_line(&mut img, ax + 28.0, 835.0, ax - 32.0, 890.0, 18.0, fg);
+    draw_crescent_o(&mut img, rx + 185, 835, 42, 14, fg, bg);
+
+    draw_icon_box(&mut img, rx + 265, 795, 80, false, fg);
+
+    let plus_box = Rect::at(rx + 375, 795).of_size(80, 80);
+    draw_corner_brackets(&mut img, plus_box, 16, 4, fg);
+    draw_sharp_line(&mut img, (rx + 398) as f32, 835.0, (rx + 432) as f32, 835.0, 6.0, fg);
+    draw_sharp_line(&mut img, (rx + 415) as f32, 818.0, (rx + 415) as f32, 852.0, 6.0, fg);
+
+    // Prawa część rzędu D: 3 strzałki >>>
+    for a in 0..3 {
+        let ax = (rx + 540 + a * 125) as f32;
+        draw_sharp_line(&mut img, ax - 30.0, 785.0, ax + 26.0, 835.0, 16.0, fg);
+        draw_sharp_line(&mut img, ax + 26.0, 835.0, ax - 30.0, 885.0, 16.0, fg);
     }
 
-    // E1. Górny box tekstowy (430x155 px) z dużym, wycentrowanym napisem
+    // E1. Górny box tekstowy
     let label_box = Rect::at(rx, 940).of_size(430, 155);
     draw_corner_brackets(&mut img, label_box, 20, 4, fg);
     if let Some(ref fdata) = font_opt {
@@ -180,17 +205,22 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
         }
     }
 
-    // E2. Dolny box (430x165 px) z prawdziwym kodem kreskowym "PRINTSTREAM" (bez podpisu)
+    // E2. Dolny box z prawdziwym kodem kreskowym "PRINTSTREAM" (bez podpisu)
     let bc_bottom_box = Rect::at(rx, 1125).of_size(430, 165);
     draw_corner_brackets(&mut img, bc_bottom_box, 20, 4, fg);
     draw_printstream_barcode(&mut img, rx + 30, 1152, 370, 110, fg);
 
-    // E3. Prawy dolny box z ukośnymi pasami
+    // E3. Prawy dolny box: Poziome pasy przechodzące płynnie w ukośne pasy (===//// z arkusza SVG)
     let stripe_box = Rect::at(rx + 460, 940).of_size(440, 350);
     draw_corner_brackets(&mut img, stripe_box, 22, 4, fg);
-    for s in 0..8 {
-        let sx = (rx + 505 + s * 46) as f32;
-        draw_sharp_line(&mut img, sx - 25.0, 1240.0, sx + 30.0, 990.0, 14.0, fg);
+
+    for h_idx in 0..4 {
+        let hy = 1140 + h_idx * 26;
+        draw_filled_rect_mut(&mut img, Rect::at(rx + 490, hy).of_size(140, 13), fg);
+    }
+    for s in 0..5 {
+        let sx = (rx + 650 + s * 42) as f32;
+        draw_sharp_line(&mut img, sx - 25.0, 1230.0, sx + 35.0, 1000.0, 14.0, fg);
     }
 
     // 4. Napis "// PRINTSTREAM" przed połyskiem, żeby też dostał efekt perłowy
