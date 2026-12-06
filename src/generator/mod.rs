@@ -44,10 +44,14 @@ pub fn generate_wallpaper(output_path: &Path, force_white: bool) {
     let mut img = RgbImage::from_pixel(W, H, bg);
     let font_opt = fs::read("C:\\Windows\\Fonts\\arialbd.ttf").ok();
 
-    // 0. Duże czteroramienne rozbłyski (sparkles) w tle pod głównymi elementami
-    draw_four_point_sparkle(&mut img, 540.0, 520.0, 390.0, sparkle_color);
-    draw_four_point_sparkle(&mut img, 1180.0, 820.0, 310.0, sparkle_color);
-    draw_four_point_sparkle(&mut img, 1980.0, 560.0, 350.0, sparkle_color);
+    // 0. Losowe czteroramienne rozbłyski (sparkles) w tle — przesuwają się zależnie od patternu
+    let sparkle_count = rng.gen_range(3..=5);
+    for _ in 0..sparkle_count {
+        let sx = rng.gen_range(260..(W as i32 - 260)) as f32;
+        let sy = rng.gen_range(220..(H as i32 - 220)) as f32;
+        let srad = rng.gen_range(240..440) as f32;
+        draw_four_point_sparkle(&mut img, sx, sy, srad, sparkle_color);
+    }
 
     // 1. Zewnętrzna rama kadrująca cały arkusz
     let master_frame = Rect::at(75, 75).of_size(W - 150, H - 150);
