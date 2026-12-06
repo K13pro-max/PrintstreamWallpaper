@@ -210,3 +210,29 @@ pub fn draw_hollow_heart(img: &mut RgbImage, cx: f32, cy: f32, scale: f32, fg: R
         }
     }
 }
+/// Rysuje idealnie ostry szewron (strzałkę '>' lub '<') jako jeden spójny 6-kąt bez wcięcia na czubku
+pub fn draw_chevron(
+    img: &mut RgbImage,
+    tip_x: f32,
+    cy: f32,
+    arm_w: f32,
+    half_h: f32,
+    thickness: f32,
+    dir: f32, // 1.0 dla '>', -1.0 dla '<'
+    color: Rgb<u8>,
+) {
+    // Pozioma grubość ramienia (dla kąta ~45° to thickness * sqrt(2))
+    let horiz_t = thickness * 1.4142;
+    let back_x = tip_x - dir * arm_w;
+
+    let pts = [
+        Point::new((back_x - dir * horiz_t).round() as i32, (cy - half_h).round() as i32),
+        Point::new(back_x.round() as i32, (cy - half_h).round() as i32),
+        Point::new(tip_x.round() as i32, cy.round() as i32),
+        Point::new(back_x.round() as i32, (cy + half_h).round() as i32),
+        Point::new((back_x - dir * horiz_t).round() as i32, (cy + half_h).round() as i32),
+        Point::new((tip_x - dir * horiz_t).round() as i32, cy.round() as i32),
+    ];
+    draw_polygon_mut(img, &pts, color);
+}
+

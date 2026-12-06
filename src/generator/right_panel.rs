@@ -1,4 +1,4 @@
-use super::primitives::{draw_checkerboard, draw_corner_brackets, draw_crescent_o, draw_heart, draw_heavy_o, draw_hollow_heart, draw_icon_box, draw_random_barcode, draw_sharp_line, draw_slanted_bar};
+use super::primitives::{draw_checkerboard, draw_chevron, draw_corner_brackets, draw_crescent_o, draw_heart, draw_heavy_o, draw_hollow_heart, draw_icon_box, draw_random_barcode, draw_sharp_line, draw_slanted_bar};
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
@@ -137,10 +137,10 @@ pub fn draw_right_section(
 
     let arrow_dir = if rng.gen_bool(0.5) { 1.0 } else { -1.0 };
     for a in 0..3 {
-        let ax = (rx + 550 + a * 120) as f32;
-        draw_sharp_line(img, ax - 28.0 * arrow_dir, 785.0, ax + 24.0 * arrow_dir, 835.0, 16.0, fg);
-        draw_sharp_line(img, ax + 24.0 * arrow_dir, 835.0, ax - 28.0 * arrow_dir, 885.0, 16.0, fg);
+        let tip_x = (rx + 575 + a * 120) as f32;
+        draw_chevron(img, tip_x, 835.0, 50.0, 50.0, 15.0, arrow_dir, fg);
     }
+
 
     // E1. Górny box tekstowy
     let label_box = Rect::at(rx, 940).of_size(430, 155);

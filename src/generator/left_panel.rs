@@ -1,4 +1,4 @@
-use super::primitives::{draw_checkerboard, draw_checkered_x, draw_corner_brackets, draw_heart, draw_heavy_o, draw_heavy_x, draw_icon_box, draw_random_barcode, draw_segmented_x, draw_segmented_y, draw_sharp_line, draw_slanted_bar};
+use super::primitives::{draw_checkerboard, draw_checkered_x, draw_chevron, draw_corner_brackets, draw_heart, draw_heavy_o, draw_heavy_x, draw_icon_box, draw_random_barcode, draw_segmented_x, draw_segmented_y, draw_sharp_line, draw_slanted_bar};
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
@@ -105,9 +105,8 @@ pub fn draw_left_section(
         }
         _ => {
             for a in 0..4 {
-                let ax = (600 + a * 115) as f32;
-                draw_sharp_line(img, ax - 32.0, p_cy - 52.0, ax + 28.0, p_cy, 20.0, bg);
-                draw_sharp_line(img, ax + 28.0, p_cy, ax - 32.0, p_cy + 52.0, 20.0, bg);
+                let tip_x = (630 + a * 115) as f32;
+                draw_chevron(img, tip_x, p_cy, 55.0, 52.0, 18.0, 1.0, bg);
             }
             draw_checkered_x(img, 1120.0, p_cy, 58.0, 26, bg, fg);
             draw_checkered_x(img, 1270.0, p_cy, 58.0, 26, bg, fg);
