@@ -1,7 +1,4 @@
-use super::primitives::{
-    draw_checkerboard, draw_corner_brackets, draw_crescent_o, draw_heart, draw_heavy_o,
-    draw_hollow_heart, draw_icon_box, draw_printstream_barcode, draw_sharp_line, draw_slanted_bar,
-};
+use super::primitives::{draw_checkerboard, draw_corner_brackets, draw_crescent_o, draw_heart, draw_heavy_o, draw_hollow_heart, draw_icon_box, draw_random_barcode, draw_sharp_line, draw_slanted_bar};
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
@@ -163,7 +160,8 @@ pub fn draw_right_section(
     // E2. Dolny box z kodem kreskowym "PRINTSTREAM"
     let bc_bottom_box = Rect::at(rx, 1125).of_size(430, 165);
     draw_corner_brackets(img, bc_bottom_box, 20, 4, fg);
-    draw_printstream_barcode(img, rx + 30, 1152, 370, 110, fg);
+    draw_random_barcode(img, rng, rx + 30, 1152, 370, 110, fg);
+
 
     // E3. Prawy dolny box (poziome pasy przechodzące w ukośne o idealnie poziomych ścięciach)
     let stripe_box = Rect::at(rx + 460, 940).of_size(440, 350);

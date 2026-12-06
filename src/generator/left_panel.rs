@@ -1,8 +1,4 @@
-use super::primitives::{
-    draw_checkerboard, draw_checkered_x, draw_corner_brackets, draw_heart, draw_heavy_o,
-    draw_heavy_x, draw_icon_box, draw_printstream_barcode, draw_segmented_x, draw_segmented_y,
-    draw_sharp_line, draw_slanted_bar,
-};
+use super::primitives::{draw_checkerboard, draw_checkered_x, draw_corner_brackets, draw_heart, draw_heavy_o, draw_heavy_x, draw_icon_box, draw_random_barcode, draw_segmented_x, draw_segmented_y, draw_sharp_line, draw_slanted_bar};
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
 use imageproc::{
@@ -104,7 +100,8 @@ pub fn draw_left_section(
         1 => {
             draw_heavy_o(img, 635, p_cy as i32, 56, 22, bg);
             draw_checkered_x(img, 785.0, p_cy, 58.0, 26, bg, fg);
-            draw_printstream_barcode(img, 895, 1110, 460, 130, bg);
+            draw_random_barcode(img, rng, 895, 1110, 460, 130, bg);
+
         }
         _ => {
             for a in 0..4 {
